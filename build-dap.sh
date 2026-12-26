@@ -156,7 +156,7 @@ if [ $maixcdk = y ]; then
     sed -i s/'\t\t\t"usb.dev",'/'\t\t\t"usb.dev",\n\t\t\t"board",'/g tools/common/sd_tools/genimage_rootless.cfg
   fi
   if ! grep -q "board" tools/common/sd_tools/sd_gen_burn_image_rootless.sh ; then
-    sed -i 's| \${output_dir}/input/usb.dev$| ${output_dir}/input/usb.dev\necho "id=maixcam" > ${output_dir}/input/board\necho "panel=st7701_hd228001c31" >> ${output_dir}/input/board|g' tools/common/sd_tools/sd_gen_burn_image_rootless.sh
+    sed -i 's| \${output_dir}/input/usb.dev$| ${output_dir}/input/usb.dev\necho "id=maixcam" > ${output_dir}/input/board\necho "name=MaixCAM" >> ${output_dir}/input/board\necho "panel=st7701_hd228001c31" >> ${output_dir}/input/board|g' tools/common/sd_tools/sd_gen_burn_image_rootless.sh
   fi
 fi
 # set mipi sensor flag
@@ -411,6 +411,8 @@ if [ $shrink = y ]; then
 fi
 if [ $dap = y -a $shrink = y ]; then
   sed -i /'BR2_PACKAGE_BLUEZ'/d configs/${BR_DEFCONFIG}
+  sed -i /'BR2_PACKAGE_LFTP'/d configs/${BR_DEFCONFIG}
+  sed -i /'BR2_PACKAGE_VSFTPD'/d configs/${BR_DEFCONFIG}
   sed -i /'BR2_PACKAGE_LLDPD'/d configs/${BR_DEFCONFIG}
   sed -i /'BR2_PACKAGE_SSDP_RESPONDER'/d configs/${BR_DEFCONFIG}
   sed -i /'BR2_PACKAGE_UVC_GADGET'/d configs/${BR_DEFCONFIG}
@@ -465,6 +467,9 @@ clean_opensbi
 clean_fsbl
 build_fsbl
 cp -v install/soc_${SG_BOARD_LINK}/fip.bin install/soc_${SG_BOARD_LINK}/wifi-only.bin
+
+clean_uboot
+clean_fsbl
 
 mv bak.u-boot-config build/boards/${SG_BOARD_FAMILY}/${SG_BOARD_LINK}/u-boot/*${SG_BOARD_LINK}_defconfig
 mv bak.fip install/soc_${SG_BOARD_LINK}/fip.bin

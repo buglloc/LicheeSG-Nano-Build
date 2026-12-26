@@ -5,11 +5,13 @@ export SG_BOARD_LINK=sg2002_licheea53nano_sd
 
 sdkver=keep
 maixcdk=n
+maixpy=n
 osstar=y
 qt5=y
 tailscale=n
 tpudemo=c
 tpusdk=y
+panelvariants=n
 while [ "$#" -gt 0 ]; do
 	case "$1" in
 	--board=*|--board-link=*)
@@ -27,8 +29,18 @@ while [ "$#" -gt 0 ]; do
 	--no-maix-cdk|--no-maixcdk)
 		shift
 		maixcdk=n
+		maixpy=n
 		;;
-        --qt5)
+	--maix-py|--maixpy)
+		shift
+		maixcdk=y
+		maixpy=y
+		;;
+	--no-maix-py|--no-maixpy)
+		shift
+		maixpy=n
+		;;
+	--qt5)
 		shift
 		qt5=y
 		;;
@@ -68,6 +80,10 @@ while [ "$#" -gt 0 ]; do
 		shift
 		tpusdk=n
 		;;
+	--panel-variants)
+		shift
+		panelvariants=y
+		;;
 	*)
 		break
 		;;
@@ -100,7 +116,7 @@ if [ $maixcdk = y ]; then
     sed -i s/'\t\t\t"usb.dev",'/'\t\t\t"usb.dev",\n\t\t\t"board",'/g tools/common/sd_tools/genimage_rootless.cfg
   fi
   if ! grep -q "board" tools/common/sd_tools/sd_gen_burn_image_rootless.sh ; then
-    sed -i 's| \${output_dir}/input/usb.dev$| ${output_dir}/input/usb.dev\necho "id=maixcam" > ${output_dir}/input/board\necho "panel=st7701_hd228001c31" >> ${output_dir}/input/board|g' tools/common/sd_tools/sd_gen_burn_image_rootless.sh
+    sed -i 's| \${output_dir}/input/usb.dev$| ${output_dir}/input/usb.dev\necho "id=maixcam" > ${output_dir}/input/board\necho "name=MaixCAM" >> ${output_dir}/input/board\necho "panel=st7701_hd228001c31" >> ${output_dir}/input/board|g' tools/common/sd_tools/sd_gen_burn_image_rootless.sh
   fi
 fi
 # set mipi sensor flag
@@ -115,6 +131,13 @@ else
     sed -i 's| \${output_dir}/input/usb.dev$| ${output_dir}/input/usb.dev\ntouch ${output_dir}/input/epsilon|g' tools/common/sd_tools/sd_gen_burn_image_rootless.sh
   fi
 fi
+
+# reduce sd/wifi frequency
+if echo ${SG_BOARD_LINK} | grep -q lichee ; then
+  sed -i 's|max-frequency = <50000000>;|max-frequency = <25000000>;|g' boards/${SG_BOARD_FAMILY}/${SG_BOARD_LINK}/dts*/*.dts
+  sed -i /'sd-uhs-ddr50;'/d boards/${SG_BOARD_FAMILY}/${SG_BOARD_LINK}/dts*/*.dts
+  sed -i /'sd-uhs-sdr104;'/d boards/${SG_BOARD_FAMILY}/${SG_BOARD_LINK}/dts*/*.dts
+fi
 cd ..
 
 source build/cvisetup.sh
@@ -123,6 +146,10 @@ defconfig ${SG_BOARD_LINK}
 cd buildroot
 if [ $maixcdk = y ]; then
   sed -i s/'^BR2_PACKAGE_PARTED=y'/'BR2_PACKAGE_MAIX_CDK=y\nBR2_PACKAGE_PARTED=y'/g configs/${BR_DEFCONFIG}
+  sed -i s/'^BR2_PACKAGE_PARTED=y'/'BR2_PACKAGE_MAIXCAM_SG200X=y\nBR2_PACKAGE_PARTED=y'/g configs/${BR_DEFCONFIG}
+fi
+if [ $maixpy = y ]; then
+  sed -i s/'^BR2_PACKAGE_PARTED=y'/'BR2_PACKAGE_MAIX_PY=y\nBR2_PACKAGE_PARTED=y'/g configs/${BR_DEFCONFIG}
 fi
 if [ $tailscale = y ]; then
   sed -i s/'^BR2_PACKAGE_PARTED=y'/'BR2_PACKAGE_TAILSCALE_RISCV64=y\nBR2_PACKAGE_PARTED=y'/g configs/${BR_DEFCONFIG}
@@ -155,7 +182,8 @@ if [ $osstar = y ]; then
   export OSS_TARBALL_REL=1
 fi
 
-build_all
+build_uboot
+build_fsbl
 
 # build other variant
 mkdir -p install/soc_${SG_BOARD_LINK}/configs
@@ -190,30 +218,45 @@ if ! grep -q -E 'CONFIG_MIPI_PANEL_ZCT2133V1=y' bak.config ; then
 fi
 cp -v install/soc_${SG_BOARD_LINK}/fip.bin install/soc_${SG_BOARD_LINK}/zct2133v1.bin
 
-# 7inch
-build_fip_variant MIPI_PANEL_MTD700920B
-# 2.8inch
-build_fip_variant MIPI_PANEL_ST7701_HD228001C31
-# 2.8inch alt0
-build_fip_variant MIPI_PANEL_ST7701_HD228001C31_ALT0
-# 3inch
-build_fip_variant MIPI_PANEL_ST7701_D300FPC9307A
-# 3.1inch
-build_fip_variant MIPI_PANEL_ST7701_D310T9362V1
-# 5inch
-build_fip_variant MIPI_PANEL_ST7701_DXQ5D0019B480854
-# 5inch new
-build_fip_variant MIPI_PANEL_ST7701_DXQ5D0019_V0
-# 2.4inch
-build_fip_variant MIPI_PANEL_D240SI31
-# dsi to hdmi
-build_fip_variant MIPI_PANEL_LT9611_1024X768_60HZ
-# dsi to hdmi
-build_fip_variant MIPI_PANEL_LT9611_1280X720_60HZ
+if [ $panelvariants = y ]; then
+	# 7inch
+	build_fip_variant MIPI_PANEL_MTD700920B
+	# 2.8inch
+	build_fip_variant MIPI_PANEL_ST7701_HD228001C31
+	# 2.8inch alt0
+	build_fip_variant MIPI_PANEL_ST7701_HD228001C31_ALT0
+	# 2.28 inch lhcm
+	build_fip_variant MIPI_PANEL_ST7701_LHCM228TS003A
+	# 3inch
+	build_fip_variant MIPI_PANEL_ST7701_D300FPC9307A
+	# 3.1inch
+	build_fip_variant MIPI_PANEL_ST7701_D310T9362V1
+	# 5inch
+	build_fip_variant MIPI_PANEL_ST7701_DXQ5D0019B480854
+	# 5inch new
+	build_fip_variant MIPI_PANEL_ST7701_DXQ5D0019_V0
+	# 2.4inch
+	build_fip_variant MIPI_PANEL_D240SI31
+	# dsi to hdmi
+	build_fip_variant MIPI_PANEL_LT9611_1024X768_60HZ
+	# dsi to hdmi
+	build_fip_variant MIPI_PANEL_LT9611_1280X720_60HZ
+
+	if echo ${SG_BOARD_LINK} | grep -q milkv_duos ; then
+	# 8inch
+	build_fip_variant MIPI_PANEL_MILKV_8HD
+	# 8inch 2lane
+	build_fip_variant MIPI_PANEL_MILKV_8HD_2LANE
+	# 4inch
+	build_fip_variant MIPI_PANEL_MILKV_ST7796S
+	fi
+fi
 
 mv bak.config build/boards/${SG_BOARD_FAMILY}/${SG_BOARD_LINK}/${SG_BOARD_LINK}_defconfig
 mv bak.fip install/soc_${SG_BOARD_LINK}/fip.bin
 mv bak.fip_spl install/soc_${SG_BOARD_LINK}/fip_spl.bin
+
+build_all
 
 cd build
 git restore boards/${SG_BOARD_FAMILY}/${SG_BOARD_LINK}/${SG_BOARD_LINK}_defconfig
@@ -221,7 +264,17 @@ git restore tools/common/sd_tools/genimage_rootless.cfg
 git restore tools/common/sd_tools/sd_gen_burn_image_rootless.sh
 cd ..
 
+installdir=`pwd`/install/soc_${SG_BOARD_LINK}
 cd buildroot
+cd ${BR_OUTPUT_DIR}/target
+if [ -e maixapp/apps/app.info ]; then
+  rm -f ${installdir}/maixcam-latest.zip
+  zip -r --symlinks ${installdir}/maixcam-latest.zip \
+    maixapp/* \
+    usr/lib/python3*/*-packages/maix* \
+    usr/lib/python3*/*-packages/Maix*
+fi
+cd -
 git restore configs/${BR_DEFCONFIG}
 cd ..
 

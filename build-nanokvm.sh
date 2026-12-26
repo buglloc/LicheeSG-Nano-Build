@@ -4,7 +4,7 @@ export SG_BOARD_FAMILY=sg200x
 export SG_BOARD_LINK=sg2002_licheervnano_sd
 
 sdkver=keep
-maixcdk=n
+maixcdk=y
 nanokvm=y
 osstar=n
 shrink=y
@@ -104,7 +104,7 @@ if [ $maixcdk = y ]; then
     sed -i s/'\t\t\t"usb.dev",'/'\t\t\t"usb.dev",\n\t\t\t"board",'/g tools/common/sd_tools/genimage_rootless.cfg
   fi
   if ! grep -q "board" tools/common/sd_tools/sd_gen_burn_image_rootless.sh ; then
-    sed -i 's| \${output_dir}/input/usb.dev$| ${output_dir}/input/usb.dev\necho "id=maixcam" > ${output_dir}/input/board\necho "panel=st7701_hd228001c31" >> ${output_dir}/input/board|g' tools/common/sd_tools/sd_gen_burn_image_rootless.sh
+    sed -i 's| \${output_dir}/input/usb.dev$| ${output_dir}/input/usb.dev\necho "id=maixcam" > ${output_dir}/input/board\necho "name=MaixCAM" >> ${output_dir}/input/board\necho "panel=st7701_hd228001c31" >> ${output_dir}/input/board|g' tools/common/sd_tools/sd_gen_burn_image_rootless.sh
   fi
 fi
 # set mipi sensor flag
@@ -177,6 +177,15 @@ elif git branch -D build-nanokvm ; then
 elif git checkout build-nanokvm ; then
   branchnanokvm=true
 fi
+
+# nanokvm only uses S00kmod, S01fs and S03usbdev
+rm -f board/cvitek/SG200X/overlay/etc/init.d/S07fs2
+rm -f board/cvitek/SG200X/overlay/etc/init.d/S07kmod2
+rm -f board/cvitek/SG200X/overlay/etc/init.d/S08usbdev
+rm -f ${BR_OUTPUT_DIR}/target/etc/init.d/S07fs2
+rm -f ${BR_OUTPUT_DIR}/target/etc/init.d/S07kmod2
+rm -f ${BR_OUTPUT_DIR}/target/etc/init.d/S08usbdev
+
 if [ -e ${BR_OUTPUT_DIR}/per-package/nanokvm-sg200x/target/kvmapp/system/init.d ]; then
   rsync -r --verbose --copy-dirlinks --copy-links --hard-links ${BR_OUTPUT_DIR}/per-package/nanokvm-sg200x/target/kvmapp/system/init.d/ board/cvitek/SG200X/overlay/etc/init.d/
   rm -f board/cvitek/SG200X/overlay/etc/init.d/S*kvm*
@@ -199,6 +208,7 @@ if [ $maixcdk = y -a $shrink = y ]; then
 fi
 if [ $nanokvm = y ]; then
   sed -i s/'^BR2_PACKAGE_PARTED=y'/'BR2_PACKAGE_NANOKVM_SG200X=y\nBR2_PACKAGE_PARTED=y'/g configs/${BR_DEFCONFIG}
+  sed -i s/'^BR2_PACKAGE_PARTED=y'/'BR2_PACKAGE_OPENIPMI=y\nBR2_PACKAGE_PARTED=y'/g configs/${BR_DEFCONFIG}
   sed -i s/'^BR2_PACKAGE_PARTED=y'/'BR2_PACKAGE_SER2NET=y\nBR2_PACKAGE_PARTED=y'/g configs/${BR_DEFCONFIG}
 fi
 if [ $tailscale = y ]; then
@@ -249,7 +259,22 @@ if [ $shrink = y ]; then
   sed -i /'BR2_PACKAGE_FFMPEG'/d configs/${BR_DEFCONFIG}
   sed -i /'BR2_PACKAGE_MPG123'/d configs/${BR_DEFCONFIG}
   sed -i /'BR2_PACKAGE_OPENCV'/d configs/${BR_DEFCONFIG}
+
+  sed -i /'BR2_PACKAGE_BITSTREAM_VERA'/d configs/${BR_DEFCONFIG}
+  sed -i /'BR2_PACKAGE_CANTARELL'/d configs/${BR_DEFCONFIG}
+  sed -i /'BR2_PACKAGE_DEJAVU'/d configs/${BR_DEFCONFIG}
+  sed -i /'BR2_PACKAGE_FONT_AWESOME'/d configs/${BR_DEFCONFIG}
+  sed -i /'BR2_PACKAGE_INCONSOLATA'/d configs/${BR_DEFCONFIG}
+  sed -i /'BR2_PACKAGE_LIBERATION'/d configs/${BR_DEFCONFIG}
+  sed -i /'BR2_PACKAGE_WQY_ZENHEI'/d configs/${BR_DEFCONFIG}
+
+  sed -i /'BR2_PACKAGE_ICU'/d configs/${BR_DEFCONFIG}
   sed -i /'BR2_PACKAGE_QT5'/d configs/${BR_DEFCONFIG}
+fi
+if [ $nanokvm = y -a $shrink = y ]; then
+  sed -i s/'^BR2_PACKAGE_PYTHON_REQUESTS=y'/'BR2_PACKAGE_PYTHON_TEXTUAL=y\nBR2_PACKAGE_PYTHON_REQUESTS=y'/g configs/${BR_DEFCONFIG}
+  sed -i /'BR2_PACKAGE_LFTP'/d configs/${BR_DEFCONFIG}
+  sed -i /'BR2_PACKAGE_VSFTPD'/d configs/${BR_DEFCONFIG}
 fi
 if [ $maixcdk = n -a $shrink = y ]; then
   sed -i /'^BR2_PACKAGE_FFMPEG'/d configs/${BR_DEFCONFIG}
@@ -314,6 +339,7 @@ rm -f board/cvitek/SG200X/overlay/etc/init.d/S*kvm*
 rm -f board/cvitek/SG200X/overlay/etc/init.d/S*ssdp*
 rm -f board/cvitek/SG200X/overlay/etc/init.d/S*ssh*
 rm -f board/cvitek/SG200X/overlay/etc/init.d/S*tailscale*
+rm -f board/cvitek/SG200X/overlay/etc/init.d/S*usbdev*
 rm -f board/cvitek/SG200X/overlay/etc/init.d/S*usbhid*
 rm -f board/cvitek/SG200X/overlay/etc/init.d/S*usbkeyboard*
 git restore board/cvitek/SG200X/overlay/etc/init.d
@@ -321,6 +347,7 @@ git restore configs/${BR_DEFCONFIG}
 rm -f ${BR_OUTPUT_DIR}/target/etc/tailscale_disabled
 rm -f ${BR_OUTPUT_DIR}/target/etc/init.d/S*kvm*
 rm -f ${BR_OUTPUT_DIR}/target/etc/init.d/S*tailscale*
+rm -f ${BR_OUTPUT_DIR}/target/etc/init.d/S*usbdev*
 rm -f ${BR_OUTPUT_DIR}/target/etc/init.d/S*usbhid*
 rm -f ${BR_OUTPUT_DIR}/target/etc/init.d/S*usbkeyboard*
 rm -f ${BR_OUTPUT_DIR}/target/usr/bin/tailscale
