@@ -1,0 +1,77 @@
+name: Release NanoKVM-W
+run-name: Draft ${{ inputs.version }} from build ${{ inputs.run_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version (e.g. v2.5.1-10-w1)'
+        type: string
+        required: true
+      run_id:
+        description: 'Run ID from the successful NanoKVM-W build URL'
+        type: string
+        required: true
+
+permissions:
+  actions: read
+  contents: write
+
+jobs:
+  draft:
+    if: github.ref == 'refs/heads/nanokvm-w'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      VERSION: ${{ inputs.version }}
+      RUN_ID: ${{ inputs.run_id }}
+    steps:
+      - name: Validate version and build provenance
+        id: build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ ! $VERSION =~ ^v[0-9]+\.[0-9]+\.[0-9]+-[0-9]+-w[1-9][0-9]*$ ]]; then
+            echo '::error::Expected a version like v2.5.1-10-w1'
+            exit 1
+          fi
+          if [[ ! $RUN_ID =~ ^[1-9][0-9]*$ ]]; then
+            echo '::error::Run ID must be the number after /actions/runs/ in the build URL'
+            exit 1
+          fi
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" | jq -er '
+            select(.path == ".github/workflows/nanokvm-w.yml" and
+                   .head_repository.full_name == env.GITHUB_REPOSITORY and
+                   .head_branch == "nanokvm-w" and
+                   (.event == "push" or .event == "workflow_dispatch") and
+                   .status == "completed" and .conclusion == "success") |
+            .head_sha | select(test("^[0-9a-f]{40}$"))') || {
+            echo '::error::Expected a successful NanoKVM-W image build on nanokvm-w in this repository'
+            exit 1
+          }
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/download-artifact@v8
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.run_id }}
+          name: nanokvm-w-sd
+          path: image
+
+      - name: Verify image and create draft
+        working-directory: image
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD_SHA: ${{ steps.build.outputs.sha }}
+        run: |
+          image=licheervnano-kvm-w_sd.img.xz
+          sha256sum "$image" | cmp - "$image.sha256"
+          xz -t "$image"
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f ref="refs/tags/$VERSION" -f sha="$BUILD_SHA"
+          gh release create "$VERSION" "$image" "$image.sha256" \
+            --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "NanoKVM-W $VERSION" \
+            --notes "[Build $RUN_ID]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN_ID) · $BUILD_SHA"

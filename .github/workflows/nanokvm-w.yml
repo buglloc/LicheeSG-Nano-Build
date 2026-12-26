@@ -3,6 +3,9 @@ name: Build NanoKVM-W SD image
 on:
   push:
     branches: [nanokvm-w]
+    paths-ignore:
+      - README.md
+      - '.github/workflows/**'
   workflow_dispatch:
 
 permissions:

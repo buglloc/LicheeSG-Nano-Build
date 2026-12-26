@@ -111,8 +111,9 @@ docker run --privileged -it --rm -v `pwd`/image:/output builder sh -e -c "BOARD_
 ## build NanoKVM-W
 
 The **Build NanoKVM-W SD image** workflow runs on pushes to `nanokvm-w`
-or manually from the Actions tab. Download the `nanokvm-w-sd` artifact,
-extract it and run `sha256sum -c licheervnano-kvm-w_sd.img.xz.sha256`
+or manually from the Actions tab. Changes limited to this README and workflow
+files skip the build. Download the `nanokvm-w-sd` artifact, extract it
+and run `sha256sum -c licheervnano-kvm-w_sd.img.xz.sha256`
 before flashing `licheervnano-kvm-w_sd.img.xz` to the card.
 
 For a [NanoKVM Cube Beta with a LicheeRV Nano W](https://ut.buglloc.com/2024/12/nanokvm-w/), use a fresh checkout and run:
@@ -127,6 +128,19 @@ Alternatively, put the network name in `wifi.ssid` and the passphrase in
 `wifi.pass` on the boot partition. The init script removes the imported files
 after saving the configuration. USB networking is off by default. To enable
 RNDIS, create an empty `usb.rndis0` file on the boot partition and reboot.
+
+### Release NanoKVM-W
+
+1. Open a successful **Build NanoKVM-W SD image** run on `nanokvm-w`.
+   Copy the numeric **Run ID** from the URL after `/actions/runs/`, not the run number.
+2. In **Actions → Release NanoKVM-W → Run workflow**, select `nanokvm-w`,
+   enter a new **Version** (e.g. `v2.5.1-10-w1`) and the **Run ID**.
+3. The workflow verifies the archived image, tags the build commit and attaches
+   the image and checksum to a draft. Review the draft under **Releases**,
+   add release notes and click **Publish release**.
+
+The build artifact must still be available. The workflow does not rebuild the
+image or overwrite existing tags.
 
 ## build fail
 
