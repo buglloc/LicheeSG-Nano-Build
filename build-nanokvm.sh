@@ -6,6 +6,7 @@ export SG_BOARD_LINK=sg2002_licheervnano_sd
 sdkver=keep
 maixcdk=y
 nanokvm=y
+nanokvm_w=n
 osstar=n
 shrink=y
 tailscale=n
@@ -20,6 +21,10 @@ while [ "$#" -gt 0 ]; do
 	--sdk-ver=*|--sdkver=*)
 		sdkver=`echo $1 | cut -d '=' -f 2-`
 		shift
+		;;
+	--nanokvm-w)
+		shift
+		nanokvm_w=y
 		;;
 	--maix-cdk|--maixcdk)
 		shift
@@ -205,6 +210,10 @@ if [ $maixcdk = y -a $shrink = y ]; then
   sed -i s/'^BR2_PACKAGE_MAIX_CDK=y'/'BR2_PACKAGE_MAIX_CDK=y\n# BR2_PACKAGE_MAIX_CDK_ALL_PROJECTS is not set'/g configs/${BR_DEFCONFIG}
   sed -i s/'^BR2_PACKAGE_MAIX_CDK=y'/'BR2_PACKAGE_MAIX_CDK=y\n# BR2_PACKAGE_MAIX_CDK_ALL_EXAMPLES is not set'/g configs/${BR_DEFCONFIG}
   sed -i s/'^BR2_PACKAGE_MAIX_CDK=y'/'BR2_PACKAGE_MAIX_CDK=y\n# BR2_PACKAGE_MAIX_CDK_ALL_DEPENDENCIES is not set'/g configs/${BR_DEFCONFIG}
+fi
+if [ "$nanokvm_w" = y ]; then
+  echo 'BR2_GLOBAL_PATCH_DIR="$(TOPDIR)/../patches/buildroot"' >> "configs/${BR_DEFCONFIG}"
+  echo 'BR2_ROOTFS_POST_BUILD_SCRIPT="$(TOPDIR)/../patches/buildroot/post-build.sh"' >> "configs/${BR_DEFCONFIG}"
 fi
 if [ $nanokvm = y ]; then
   sed -i s/'^BR2_PACKAGE_PARTED=y'/'BR2_PACKAGE_NANOKVM_SG200X=y\nBR2_PACKAGE_PARTED=y'/g configs/${BR_DEFCONFIG}
