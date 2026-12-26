@@ -120,8 +120,8 @@ Before first boot, put `wpa_supplicant.conf` on the boot partition or edit
 `/etc/wpa_supplicant.conf` on the root partition. The boot file takes priority.
 Alternatively, put the network name in `wifi.ssid` and the passphrase in
 `wifi.pass` on the boot partition. The init script removes the imported files
-after saving the configuration. To disable USB networking, remove `usb.rndis0`
-and `usb.ncm` from the boot partition.
+after saving the configuration. USB networking is off by default. To enable
+RNDIS, create an empty `usb.rndis0` file on the boot partition and reboot.
 
 ## build fail
 

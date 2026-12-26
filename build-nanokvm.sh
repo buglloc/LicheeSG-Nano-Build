@@ -126,8 +126,11 @@ else
 fi
 # enable usb disk, disable ncm
 sed -i s/'usb.ncm'/'usb.disk0'/g tools/common/sd_tools/genimage_rootless.cfg
-sed -i s/'usb.rndis0'/'usb.rndis'/g tools/common/sd_tools/genimage_rootless.cfg
-sed -i s/'usb.rndis'/'usb.rndis0'/g tools/common/sd_tools/genimage_rootless.cfg
+if [ "$nanokvm_w" = y ]; then
+  sed -i '/usb\.rndis/d' tools/common/sd_tools/{genimage_rootless.cfg,sd_gen_burn_image_rootless.sh}
+else
+  sed -i -E 's/usb\.rndis0?/usb.rndis0/g' tools/common/sd_tools/{genimage_rootless.cfg,sd_gen_burn_image_rootless.sh}
+fi
 sed -i 's|touch ${output_dir}/input/usb.ncm|echo /dev/mmcblk0p3 > ${output_dir}/input/usb.disk0|g' tools/common/sd_tools/sd_gen_burn_image_rootless.sh
 # enable usb hid
 #if ! grep -q "usb.hid" tools/common/sd_tools/genimage_rootless.cfg ; then
@@ -142,8 +145,6 @@ fi
 if ! grep -q "usb.keyboard" tools/common/sd_tools/genimage_rootless.cfg ; then
   sed -i s/'\t\t\t"usb.disk0",'/'\t\t\t"usb.disk0",\n\t\t\t"usb.keyboard",'/g tools/common/sd_tools/genimage_rootless.cfg
 fi
-sed -i s/'usb.rndis0'/'usb.rndis'/g tools/common/sd_tools/sd_gen_burn_image_rootless.sh
-sed -i s/'usb.rndis'/'usb.rndis0'/g tools/common/sd_tools/sd_gen_burn_image_rootless.sh
 #if ! grep -q "usb.hid" tools/common/sd_tools/sd_gen_burn_image_rootless.sh ; then
 #  sed -i 's| \${output_dir}/input/usb.disk0$| ${output_dir}/input/usb.disk0\ntouch ${output_dir}/input/usb.hid|g' tools/common/sd_tools/sd_gen_burn_image_rootless.sh
 #fi
