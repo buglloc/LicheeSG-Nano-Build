@@ -108,6 +108,21 @@ docker run --privileged -it --rm -v `pwd`/image:/output builder sh -e -c "BOARD_
 ./build-nanokvm.sh
 ```
 
+## build NanoKVM-W
+
+For a [NanoKVM Cube Beta with a LicheeRV Nano W](https://ut.buglloc.com/2024/12/nanokvm-w/), use a fresh checkout and run:
+
+```
+./build-nanokvm-ex.sh
+```
+
+Before first boot, put `wpa_supplicant.conf` on the boot partition or edit
+`/etc/wpa_supplicant.conf` on the root partition. The boot file takes priority.
+Alternatively, put the network name in `wifi.ssid` and the passphrase in
+`wifi.pass` on the boot partition. The init script removes the imported files
+after saving the configuration. To disable USB networking, remove `usb.rndis0`
+and `usb.ncm` from the boot partition.
+
 ## build fail
 
 on some systems, qt5svg or qt5base will fail on first build, please re-run the build command.
