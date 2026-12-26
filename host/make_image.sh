@@ -89,8 +89,14 @@ echo "${blue}Link: ${SDK_BOARD_LINK}${end_color}"
 bs=${BUILDDIR}/sdk-prepare-checkout-stamp
 if [ ! -e $bs ]; then
   echo "\n${green}Checking out SDK for ${BOARD_SHORT}${end_color}\n"
-  git clone -b develop ${GIT_TARGET_USER_URL}/LicheeSG-Nano-Build ${BUILDDIR}
-  cd ${BUILDDIR} && git checkout ${GIT_REF}
+  if [ "$VARIANT" = kvm-w ]; then
+    cp -R /source "$BUILDDIR"
+    cd "$BUILDDIR"
+    test "$(git rev-parse HEAD)" = "$GIT_REF"
+  else
+    git clone -b develop ${GIT_TARGET_USER_URL}/LicheeSG-Nano-Build ${BUILDDIR}
+    cd ${BUILDDIR} && git checkout "${GIT_REF}"
+  fi
   if [ "${GIT_TARGET_HOST}" != "${GIT_SOURCE_HOST}" -o "${GIT_TARGET_USER}" != "${GIT_SOURCE_USER}" ]; then
     [ -e ${BUILDDIR}/host/mirror-clone.sh ] || cp /builder/mirror-clone.sh ${BUILDDIR}/host/
     cd ${BUILDDIR} && GIT_HOST=$GIT_TARGET_HOST GIT_USER=$GIT_TARGET_USER ./host/mirror-clone.sh
@@ -215,7 +221,9 @@ fi
 bs=${BUILDDIR}/sdk-compile-stamp
 if [ ! -e $bs ]; then
   echo "\n${green}Building SDK for ${BOARD_SHORT}${end_color}\n"
-  if [ "X${VARIANT}" = "Xkvm" ]; then
+  if [ "$VARIANT" = kvm-w ]; then
+    cd "$BUILDDIR" && ./build-nanokvm-ex.sh
+  elif [ "X${VARIANT}" = "Xkvm" ]; then
     cd ${BUILDDIR} && ./build-nanokvm.sh --board=${SDK_BOARD_LINK} --maixcdk --no-qt5
   elif [ "X${VARIANT}" = "Xdap" ]; then
     cd ${BUILDDIR} && ./build-dap.sh --board=${SDK_BOARD_LINK} --no-qt5
@@ -246,10 +254,15 @@ if [ ! -e $bs ]; then
   echo "\n${green}Packing Image for ${BOARD_SHORT}${end_color}\n"
   for f in ${BUILDDIR}/install/soc_${SDK_BOARD_LINK}/images/*.img ; do
     [ -e $f ] || continue
+    if [ "$VARIANT" = kvm-w ]; then
+      /builder/check-nanokvm-w.sh "$f"
+    fi
     xz -9 -c -f $f > /output/${BOARD_SHORT}-${VARIANT}_${STORAGE_TYPE}.img.xz
     break
   done
-  if [ "X${VARIANT}" = "Xkvm" ]; then
+  if [ "$VARIANT" = kvm-w ]; then
+    test -s "/output/${BOARD_SHORT}-${VARIANT}_${STORAGE_TYPE}.img.xz"
+  elif [ "X${VARIANT}" = "Xkvm" ]; then
     cp ${BUILDDIR}/install/soc_${SDK_BOARD_LINK}/nanokvm-latest.zip /output/
   else
     cp ${BUILDDIR}/install/soc_${SDK_BOARD_LINK}/*.bin /output/

@@ -110,6 +110,11 @@ docker run --privileged -it --rm -v `pwd`/image:/output builder sh -e -c "BOARD_
 
 ## build NanoKVM-W
 
+The **Build NanoKVM-W SD image** workflow runs on pushes to `nanokvm-w`
+or manually from the Actions tab. Download the `nanokvm-w-sd` artifact,
+extract it and run `sha256sum -c licheervnano-kvm-w_sd.img.xz.sha256`
+before flashing `licheervnano-kvm-w_sd.img.xz` to the card.
+
 For a [NanoKVM Cube Beta with a LicheeRV Nano W](https://ut.buglloc.com/2024/12/nanokvm-w/), use a fresh checkout and run:
 
 ```

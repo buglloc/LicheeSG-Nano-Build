@@ -5,6 +5,7 @@ on:
       - '*'
     branches:
       - '*'
+      - '!nanokvm-w'
   workflow_dispatch:
 
 jobs:

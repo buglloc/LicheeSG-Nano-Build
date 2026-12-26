@@ -1,0 +1,44 @@
+name: Build NanoKVM-W SD image
+
+on:
+  push:
+    branches: [nanokvm-w]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nanokvm-w-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: docker/setup-qemu-action@v4
+        with:
+          platforms: riscv64
+      - name: Build local SDK builder
+        run: docker build -t nanokvm-w-builder -f host/Dockerfile .
+      - name: Build and verify SD image
+        run: |
+          mkdir -p "$RUNNER_TEMP/images"
+          docker run --rm \
+            -v "$GITHUB_WORKSPACE:/source:ro" \
+            -v "$RUNNER_TEMP/images:/output" \
+            -e BOARD_SHORT=licheervnano -e VARIANT=kvm-w -e STORAGE_TYPE=sd \
+            -e GIT_REF="$GITHUB_SHA" nanokvm-w-builder ./make_image.sh
+          cd "$RUNNER_TEMP/images"
+          xz -t licheervnano-kvm-w_sd.img.xz
+          sha256sum licheervnano-kvm-w_sd.img.xz > licheervnano-kvm-w_sd.img.xz.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nanokvm-w-sd
+          path: ${{ runner.temp }}/images/licheervnano-kvm-w_sd.img.xz*
+          if-no-files-found: error
+          compression-level: 0
